@@ -1,0 +1,37 @@
+{
+  "result": [
+    {
+      "id": "6990832832542",
+      "name": "Chris Page [APP] US | 35-65 | open | Dynamic Images White | 2026.03.19",
+      "parentName": null,
+      "cost": 5968.360000000001,
+      "ctr": 1.774,
+      "clicks": 1500,
+      "leads": 92,
+      "calls": 17,
+      "uniqueCalls": null,
+      "qualifiedCalls": null,
+      "costPerCall": 351.08,
+      "costPerLead": 64.87,
+      "revenue": 0.0,
+      "roas": null
+    },
+    {
+      "id": "23861646429350604",
+      "name": "Short ad 1",
+      "parentName": "Open - Short ads 1,2,3",
+      "cost": 0,
+      "ctr": 0,
+      "clicks": 0,
+      "leads": 1,
+      "calls": 1,
+      "uniqueCalls": 1,
+      "qualifiedCalls": null,
+      "costPerCall": 0.0,
+      "costPerLead": 0,
+      "revenue": 0.0,
+      "roas": 0
+    }
+  ],
+  "nextPageId": null
+}

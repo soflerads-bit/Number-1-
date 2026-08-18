@@ -65,8 +65,32 @@ SHEET_TAB_BRIEFS = os.getenv("SHEET_TAB_BRIEFS", "AI Briefs")
 META_CSV_PATH = _env_path("META_CSV_PATH", "data/meta_ads_sample.csv")
 HYROS_CSV_PATH = _env_path("HYROS_CSV_PATH", "data/hyros_book_events_sample.csv")
 
+# --- Hyros API -------------------------------------------------------------
+# Hyros already joins ad-platform spend with its own attribution, so one
+# ad-level report replaces the Meta + Hyros CSV pair.
+HYROS_API_KEY = os.getenv("HYROS_API_KEY", "")
+# Transport details could not be verified against the official reference from
+# the build environment — confirm both against your Hyros API settings page and
+# override here if they differ. `python main.py --check-hyros` tests them.
+HYROS_API_BASE_URL = os.getenv("HYROS_API_BASE_URL", "https://api.hyros.com/v1/api/v1.0")
+HYROS_AUTH_HEADER = os.getenv("HYROS_AUTH_HEADER", "API-Key")
+HYROS_REPORT_PATH = os.getenv("HYROS_REPORT_PATH", "attribution/report")
+
+HYROS_AD_ACCOUNT_ID = os.getenv("HYROS_AD_ACCOUNT_ID", "")
+HYROS_LEVEL = os.getenv("HYROS_LEVEL", "FACEBOOK_AD")
+HYROS_ATTRIBUTION_MODEL = os.getenv("HYROS_ATTRIBUTION_MODEL", "LAST_CLICK")
+HYROS_PAGE_SIZE = _env_int("HYROS_PAGE_SIZE", 250)
+HYROS_LOOKBACK_DAYS = _env_int("HYROS_LOOKBACK_DAYS", 30)
+# Hyros rejects future dates and reports in the account timezone, so the
+# default window ends yesterday relative to that offset, not to UTC.
+HYROS_ACCOUNT_UTC_OFFSET_HOURS = _env_float("HYROS_ACCOUNT_UTC_OFFSET_HOURS", -10.0)
+
+# Which Hyros metric counts as a "book event": CALLS, UNIQUE_CALLS or
+# QUALIFIED_CALLS. This changes every CPB number in the report.
+BOOK_EVENT_FIELD = os.getenv("BOOK_EVENT_FIELD", "CALLS")
+
 # --- Traffic-light thresholds ---------------------------------------------
-TARGET_CPB = _env_float("TARGET_CPB", 100.0)
+TARGET_CPB = _env_float("TARGET_CPB", 450.0)
 KILL_SPEND_MULTIPLIER = _env_float("KILL_SPEND_MULTIPLIER", 2.0)
 KILL_CPB_MULTIPLIER = _env_float("KILL_CPB_MULTIPLIER", 1.5)
 SCALE_MIN_BOOKS = _env_int("SCALE_MIN_BOOKS", 2)

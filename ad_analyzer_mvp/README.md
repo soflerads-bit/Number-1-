@@ -10,16 +10,60 @@ visual analysis, and pushes the result to Google Sheets and Slack.
 ad_analyzer_mvp/
 ├── main.py              # entry point / execution pipeline
 ├── config.py            # constants & threshold settings
+├── hyros_client.py      # Hyros REST API (primary data source)
 ├── data_processor.py    # data matching & metrics calculation
 ├── claude_analyzer.py   # Anthropic Vision API integration
 ├── sheets_service.py    # Google Sheets read/write
 ├── slack_notifier.py    # Slack webhook triggers
 ├── .env.example
 ├── requirements.txt
-└── data/                # mock CSVs for the MVP
-    ├── meta_ads_sample.csv
-    └── hyros_book_events_sample.csv
+├── data/                # mock CSVs (fallback source)
+│   ├── meta_ads_sample.csv
+│   └── hyros_book_events_sample.csv
+└── tests/
+    ├── test_hyros_client.py
+    └── fixtures/hyros_ad_report.json   # recorded live Hyros response
 ```
+
+## Where the data comes from
+
+Hyros already joins ad-platform spend with its own attribution, so **one**
+ad-level attribution report supplies almost the whole table — spend, CTR,
+clicks, leads, book events and revenue, per ad. There is no Meta/Hyros join to
+do when using the API source; `merge_data` is only needed for the CSV path.
+
+```bash
+python main.py --check-hyros    # confirm key, base URL and header
+python main.py                  # live, trailing 30 days
+python main.py --days 7
+python main.py --start 2026-01-01 --end 2026-08-17
+python main.py --source csv     # fall back to the mock CSVs
+```
+
+**Confirm the transport settings before the first run.** `HYROS_API_BASE_URL`,
+`HYROS_AUTH_HEADER` and `HYROS_REPORT_PATH` in `.env` could not be verified
+against the official API reference from the build environment (all Hyros docs
+domains were blocked by network egress policy). The request contract and
+response field names *were* verified against live responses. `--check-hyros`
+tells you which is wrong: a 404 means the URL or path, a 401 means the header
+or key.
+
+### Window and timezone
+
+The Hyros account reports in its own timezone (`HYROS_ACCOUNT_UTC_OFFSET_HOURS`,
+−10:00 for Sophie Society) and **rejects future dates**. The default window
+therefore ends *yesterday* in account time, not today. Every report states the
+window it covers:
+
+```
+Window 2026-07-18 .. 2026-08-16 (account tz UTC-10) · LAST_CLICK attribution · book events = CALLS
+```
+
+### What counts as a book event
+
+`BOOK_EVENT_FIELD` selects the Hyros metric: `CALLS` (default), `UNIQUE_CALLS`
+or `QUALIFIED_CALLS`. This changes every CPB number in the report, so it is
+stated in the output rather than left implicit.
 
 ## Setup
 
@@ -91,10 +135,23 @@ parameters), as a left join from Meta:
 * Repeated ad ids on either side are aggregated first (spend and leads summed,
   CTR re-weighted by spend), so day-level exports work unchanged.
 
+## Calibrating TARGET_CPB
+
+The default is **450**, chosen because the live Sophie Society account
+(`443708703228357`) ran at **$453.93 per booked call** across YTD 2026
+($945,081.64 spend / 2,082 calls / 11,236 leads / 18.53% book rate).
+
+That is the *observed average*, not a target — set it from your own unit
+economics. Setting it at the average means roughly half the account is failing
+the bar by construction; setting it far below (the original placeholder was
+100) turns every ad red.
+
 ## Notes
 
 * `CLAUDE_MODEL` in `.env` selects the vision model — any vision-capable
   Claude model works.
+* Hyros carries no creative asset, so `media_url` is empty on the API path
+  and the vision step has nothing to look at until Meta is connected.
 * Video creatives cannot be sent to the Messages API as image blocks. They are
   passed to the model as a text reference; extracting a representative frame
   first is the natural next step.

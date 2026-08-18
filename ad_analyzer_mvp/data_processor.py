@@ -298,6 +298,29 @@ def build_pipeline(
     return result.sort_values("spend", ascending=False).reset_index(drop=True)
 
 
+def build_pipeline_from_hyros(
+    report: pd.DataFrame,
+    target_cpb: float | None = None,
+) -> pd.DataFrame:
+    """Score an already-joined Hyros ad report.
+
+    Hyros returns ad-platform spend and CTR alongside its own attribution, so
+    the Meta/Hyros join is already done upstream — this is the same
+    metrics-then-classify tail as build_pipeline, without merge_data.
+    """
+    result = classify(calculate_metrics(report), target_cpb=target_cpb)
+    result.attrs.update(report.attrs)
+    result.attrs["match_summary"] = {
+        "meta_rows": len(report),
+        "hyros_rows": len(report),
+        "matched": len(report),
+        "meta_only": 0,
+        "hyros_only": [],
+        "source": "hyros-api",
+    }
+    return result.sort_values("spend", ascending=False).reset_index(drop=True)
+
+
 # --------------------------------------------------------------------------
 # Presentation helpers
 # --------------------------------------------------------------------------
